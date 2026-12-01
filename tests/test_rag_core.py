@@ -192,7 +192,7 @@ def test_fastapi_routes_registered():
     from src.api.main import create_app
 
     app = create_app()
-    paths = {route.path for route in app.routes}
+    paths = set(app.openapi()["paths"].keys())
     assert "/health" in paths
     assert "/metrics" in paths
     assert "/api/v1/chat/ask" in paths

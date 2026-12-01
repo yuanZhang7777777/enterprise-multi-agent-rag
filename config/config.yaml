@@ -1,0 +1,216 @@
+# RAG系统全局配置 v2.0 Enterprise Edition
+# B2B音视频硬件企业知识库 - Milvus + Outlines + Query改写
+
+# ==================== 项目基础配置 ====================
+project:
+  name: "B2B音视频硬件RAG知识库系统"
+  version: "2.0.0"
+  description: "基于RAG技术的企业级智能问答系统(Milvus向量库)"
+
+# ==================== 向量库后端选择 ====================
+# 可选值: milvus (生产环境) / qdrant (备用/学习)
+vector_store:
+  backend: "${VECTOR_STORE_BACKEND:-milvus}"
+
+# ==================== 数据路径配置 ====================
+paths:
+  raw_data: "data/raw"
+  processed_data: "data/processed"
+  models_dir: "models"
+  logs_dir: "logs"
+
+# ==================== API服务配置 ====================
+api:
+  host: "0.0.0.0"
+  port: 8000
+  debug: true
+  cors_origins:
+    - "*"
+  max_concurrent_users: 600
+
+# ==================== 文档解析配置（模块1）====================
+document_parser:
+  pdf:
+    engine: "hybrid"
+    extract_tables: true
+    extract_images: false
+    page_range: null
+  excel:
+    skip_rows: 0
+    header_row: 0
+    merge_cells: true
+  supported_formats:
+    - ".pdf"
+    - ".xlsx"
+    - ".xls"
+    - ".docx"
+    - ".txt"
+    - ".md"
+
+# ==================== 文档切分配置（模块2）====================
+text_splitter:
+  strategy: "adaptive"
+  chunk_sizes:
+    spec_document: 256
+    user_manual: 512
+    white_paper: 1024
+    excel_row: 256
+    long_document: 1024
+    fallback: 1024
+  chunk_overlap: 128
+  separators:
+    - "\n\n"
+    - "\n"
+    - "。"
+    - "，"
+    - " "
+    - ""
+
+# ==================== Embedding配置（模块3）====================
+embedding:
+  model: "text-embedding-v2"
+  dimension: 1024
+  batch_size: 25
+  max_tokens: 2048
+  api_type: "dashscope"
+
+# ==================== Milvus向量库配置（主-生产环境）====================
+milvus:
+  host: "${MILVUS_HOST:-localhost}"
+  port: 19530
+  collection_name: "rag_documents"
+  index_type: "HNSW"
+  metric_type: "COSINE"
+  hnsw:
+    M: 32
+    efConstruction: 200
+    efSearch: 100
+  shard_num: 2
+  replication_factor: 1
+  consistency_level: "Strong"
+
+# ==================== Qdrant向量库配置（备-学习用）====================
+qdrant:
+  host: "${QDRANT_HOST:-localhost}"
+  port: 6333
+  collection_name: "rag_documents"
+  vector_size: 1024
+  distance: "Cosine"
+  hnsw:
+    m: 32
+    ef_construct: 200
+
+# ==================== 混合检索配置（模块4）====================
+hybrid_retrieval:
+  vector_weight: 0.7
+  bm25_weight: 0.3
+  top_k_coarse: 50
+  top_k_fine: 10
+  rrf_k: 60
+  bm25:
+    k1: 1.5
+    b: 0.75
+
+# ==================== 重排序配置（模块5）====================
+reranker:
+  coarse_top_k: 50
+  fine_top_k: 10
+  score_weights:
+    vector_similarity: 0.3
+    semantic_relevance: 0.7
+  use_llm_rerank: true
+  llm_model: "qwen-plus"
+
+# ==================== LLM生成配置（模块7）====================
+llm:
+  model: "qwen-plus"
+  temperature: 0.7
+  max_tokens: 2048
+  top_p: 0.9
+  api_type: "dashscope"
+
+# ==================== Outlines结构化输出配置 ===================
+outlines:
+  enabled: true
+  max_retries: 2
+  fallback_to_pydantic: true
+
+# ==================== 意图识别配置（模块10）==================
+intent_recognition:
+  primary_model: "roberta"
+  fallback_model: "qwen-plus"
+  confidence_threshold: 0.6
+  intents:
+    - id: "product_query"
+      name: "产品参数查询"
+      description: "查询产品型号、规格、技术参数"
+    - id: "compatibility_check"
+      name: "兼容性检查"
+      description: "设备兼容性、组合方案咨询"
+    - id: "installation_guide"
+      name: "安装指导"
+      description: "设备安装、部署方法"
+    - id: "troubleshooting"
+      name: "故障排查"
+      description: "问题诊断、故障处理"
+    - id: "sdk_integration"
+      name: "SDK集成"
+      description: "SDK开发集成相关问题"
+    - id: "standard_query"
+      name: "标准规范查询"
+      description: "行业标准、规范文档查询"
+    - id: "general_qa"
+      name: "通用问答"
+      description: "其他通用问题"
+
+# ==================== Query智能改写配置 ===================
+query_rewrite:
+  enabled: true
+  entity_extraction_enabled: true
+  synonym_expansion_enabled: true
+  query_expansion_enabled: true
+  multi_hypothesis_enabled: true
+  max_hypotheses: 3
+
+# ==================== 防幻觉配置（模块6）====================
+guardrails:
+  confidence_threshold: 0.6
+  enable_source_verification: true
+  enable_cross_validation: true
+  fallback_response: "抱歉，暂无相关信息，建议联系技术支持团队"
+  max_hallucination_retry: 2
+
+# ==================== 监控配置（模块8）======================
+monitoring:
+  enable_logging: true
+  log_level: "INFO"
+  metrics:
+    response_time_threshold: 200
+    accuracy_threshold: 0.92
+    concurrent_threshold: 600
+  alert:
+    enabled: true
+
+# ==================== PostgreSQL元数据存储配置 ==================
+postgresql:
+  host: "${POSTGRES_HOST:-localhost}"
+  port: 5432
+  database: "rag_kb"
+  username: "postgres"
+  password: "${POSTGRES_PASSWORD}"
+  pool_size: 20
+  max_overflow: 10
+  echo: false
+
+# ==================== Redis缓存配置 ========================
+redis:
+  host: "${REDIS_HOST:-localhost}"
+  port: 6379
+  db: 0
+  password: "${REDIS_PASSWORD}"
+  cache_ttl_seconds: 300
+  rate_limit_qps: 600
+
+# ==================== DashScope API配置 ======================
+dashscope:
+  api_key: "${DASHSCOPE_API_KEY}"

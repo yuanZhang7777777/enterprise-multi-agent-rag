@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "enterprise-multi-agent-rag"
+version = "2.0.0"
+description = "Enterprise B2B technical knowledge base RAG platform with hybrid search (Milvus/Qdrant + BM25 + RRF), query rewriting, intent routing, Outlines structured generation, and hallucination guardrails."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Arvin Liu" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
